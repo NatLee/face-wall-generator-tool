@@ -22,7 +22,7 @@ the small YuNet detector that runs inside OpenCV.
 in [`faces/`](faces/). They are public-domain NASA portraits and paintings; see
 [CREDITS.md](CREDITS.md).</sub>
 
-## Install
+## Quick start
 
 You need Python 3.9 or newer.
 
@@ -30,129 +30,39 @@ You need Python 3.9 or newer.
 pip install git+https://github.com/NatLee/face-wall-generator-tool
 ```
 
-Or work from a clone, which also gives you the sample faces to play with:
-
-```bash
-git clone https://github.com/NatLee/face-wall-generator-tool
-cd face-wall-generator-tool
-pip install -e .
-```
-
-The only dependencies are NumPy and `opencv-python-headless` (OpenCV without the desktop GUI
-parts, so it also works in containers and on servers).
-
-## Quick start
-
 Put some face images (`.png`, `.jpg` or `.jpeg`) in a folder called `faces/` and run:
 
 ```bash
-face-wall 8 6
+face-wall 8 6                                        # 8 columns by 6 rows, saved as wall.jpg
+face-wall 8 6 walls.png --seed 42                    # the same wall every time
+face-wall 6 2 out.jpg --faces photos --crop-faces    # ordinary photos, cropped to the face
 ```
 
-That saves `wall.jpg`: 8 columns by 6 rows of 72 x 72 px tiles. The command tells you what it did:
-
-```text
-face-wall: loaded 12 faces from ./faces
-face-wall: saved a wall of 8 x 6 faces (576 x 432 px) to wall.jpg
-```
-
-Each cell is drawn at random, so a face can show up more than once. Run it again and you get a
-different wall, unless you pass `--seed`.
-
-## Examples
-
-All of these run as-is from the root of a clone.
-
-```bash
-# The same wall every time (handy in regression tests), saved as PNG
-face-wall 8 6 walls.png --seed 42
-
-# Bigger, portrait-shaped tiles: 96 px wide, 128 px tall
-face-wall 12 4 tall.jpg --size 96x128
-
-# Faces from another folder of ordinary photos, cropped to the face
-face-wall 6 2 portraits.jpg --faces examples/portraits --crop-faces
-
-# The original script still works, with the old flag names too
-python main.py -x 8 -y 6 -save_path old-style.jpg
-```
-
-### Crop faces out of ordinary photos
-
-Without `--crop-faces` every image is squeezed into a tile as it is, so a half-length portrait
-turns into a tiny person with a lot of background. With it, the tool finds the largest face in each
-image and crops around it first. Images where no face is found are skipped with a warning.
-
-Input, the four pictures in [`examples/portraits/`](examples/portraits/):
-
-![Four uncropped portraits: a painting, a full-length photo, a woodblock print and a studio portrait](docs/images/portraits-input.jpg)
-
-```bash
-face-wall 4 1 docs/images/crop-wall.jpg --faces examples/portraits --crop-faces --seed 7 --size 160
-```
-
-Output:
-
-![The same four pictures, each cropped to the face](docs/images/crop-wall.jpg)
-
-The detector is [YuNet](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet)
-from the OpenCV model zoo. Its 230 KB model file ships inside the package, so there is nothing
-extra to download or install.
-
-## Options
-
-```text
-usage: face-wall [options] X Y [SAVE_PATH]
-```
-
-| Option | What it does | Default |
-|---|---|---|
-| `X` | Number of columns | required |
-| `Y` | Number of rows | required |
-| `SAVE_PATH` | Output image. The extension picks the format (`.jpg`, `.png`, `.webp`, ...). The folder must exist. | `./wall.jpg` |
-| `--faces DIR` | Folder to read `.png`, `.jpg` and `.jpeg` images from (any letter case) | `./faces` |
-| `--size PX` | Tile size: `N` for N x N, or `WIDTHxHEIGHT` | `72` |
-| `--seed N` | Random seed. The same seed and the same faces always give the same wall. | random |
-| `--crop-faces` | Crop each image around its largest face first; skip images without one | off |
-| `--version` | Print the version | |
-
-`face-wall --help` shows the same list. `python -m face_wall` and `python main.py` (from a clone)
-are the same command. The spellings of the original python-fire version still work:
-`-x 8 -y 6 -save_path wall.jpg`, `--x=8`, `--save-path`, and flags mixed with positional values.
-
-Unreadable files are skipped with a warning. Problems you can fix, such as a missing folder or an
-output folder that does not exist, end with a one-line `face-wall: error: ...` message and exit
-code 1. Usage mistakes exit with code 2.
-
-## How it works
-
-```mermaid
-flowchart LR
-    A["Face folder<br/>.png .jpg .jpeg"] --> B["Read each image<br/>skip unreadable files"]
-    B --> C{"--crop-faces?"}
-    C -- yes --> D["YuNet finds the largest face,<br/>crop around it<br/>skip images without one"]
-    C -- no --> E
-    D --> E["Resize to one tile<br/>--size, default 72 x 72"]
-    E --> F["Pick a random tile for every cell<br/>X columns x Y rows, --seed"]
-    F --> G["Save the wall<br/>format from the file extension"]
-```
-
-## Use it from Python
+Or from Python:
 
 ```python
-from face_wall import build_wall, generate_face_wall, load_faces
+from face_wall import generate_face_wall
 
-# Same as the command line: returns the path it saved to
 generate_face_wall(8, 6, "wall.jpg", faces="faces", seed=42)
-
-# Or get the wall as a NumPy array (BGR, like everything in OpenCV)
-tiles = load_faces("examples/portraits", size=96, crop_faces=True)
-wall = build_wall(tiles, columns=4, rows=2, seed=42)
-print(wall.shape)  # (192, 384, 3)
 ```
 
-Problems are raised as `face_wall.FaceWallError`. Warnings and progress messages go to the
-`face_wall` logger.
+## From photo to tile
+
+With `--crop-faces`, the photos on the left become the tiles on the right:
+
+<table>
+  <tr>
+    <td width="44%"><img src="docs/images/portraits-input.jpg" alt="Four uncropped portraits: a painting, a full-length photo, a woodblock print and a studio portrait" width="100%"></td>
+    <td width="56%"><img src="docs/images/crop-wall.jpg" alt="The same four pictures, each cropped to the face" width="100%"></td>
+  </tr>
+</table>
+
+## Documentation
+
+| Page | What's in it |
+|---|---|
+| [Usage](docs/usage.md) | Installing from a clone, all options, more examples, the Python API |
+| [Development](docs/development.md) | How it works, running the tests |
 
 ## Sample images and credits
 
@@ -162,21 +72,6 @@ paintings and prints. [CREDITS.md](CREDITS.md) lists the source, author and lice
 and the licence of the YuNet model.
 
 The people in the photos still have personality rights, so use them as test data, not in adverts.
-
-## Development
-
-```bash
-pip install -e . --group test --group lint   # needs pip 25.1 or newer
-pytest
-ruff check . && ruff format --check .
-```
-
-CI runs the same checks on Linux (Python 3.9 with OpenCV 4.10, Python 3.12 and 3.15) and on
-Windows, plus a build of the wheel.
-
-The cover image is [`docs/images/cover.html`](docs/images/cover.html) rendered with a headless
-browser at 1280 x 640; its background is the output of
-`face-wall 16 8 docs/images/cover-wall.jpg --seed 2026 --size 80`.
 
 ## License
 
